@@ -335,7 +335,7 @@ begin
   set revoked = true
   where household_id = v_hid and revoked = false;
 
-  v_raw := upper(encode(gen_random_bytes(6), 'hex'));
+  v_raw := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
   v_code := substr(v_raw, 1, 4) || '-' || substr(v_raw, 5, 4) || '-' || substr(v_raw, 9, 4);
   v_exp := now() + make_interval(hours => greatest(1, least(168, coalesce(p_hours, 48))));
 
