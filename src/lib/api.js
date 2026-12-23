@@ -206,16 +206,19 @@ export const BackendAPI = {
   },
 
   // ---------------- FAMÍLIA & CONVITES ----------------
-  async getMembership() {
+  async getMembership(knownUserId = null) {
     try {
       const sb = getClientOrThrow();
-      const { data: userData } = await sb.auth.getUser();
-      const user = userData?.user;
-      if (!user) return ok(null);
+      let uid = knownUserId;
+      if (!uid) {
+        const { data: userData } = await sb.auth.getUser();
+        uid = userData?.user?.id || null;
+      }
+      if (!uid) return ok(null);
       const { data, error } = await sb
         .from('household_members')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', uid)
         .maybeSingle();
       if (error) return fail(error);
       return ok(data ? mapMember(data) : null);

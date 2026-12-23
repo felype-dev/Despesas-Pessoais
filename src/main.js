@@ -58,6 +58,9 @@ const initialInvite = parseInviteCodeFromUrl();
 const state = {
   screen: 'loading', // 'loading' | 'setup' | 'auth' | 'onboarding' | 'app'
   authTab: initialInvite ? 'signup' : 'login',
+  authError: '',
+  authInfo: '',
+  setupError: '',
   pendingInviteCode: initialInvite,
   session: null,
   membership: null,
@@ -349,14 +352,17 @@ async function resolveSessionAndBoot() {
   }
 
   state.session = sRes.data;
-  const mRes = await BackendAPI.getMembership();
+  const mRes = await BackendAPI.getMembership(sRes.data.user?.id || null);
   if (!mRes.ok) {
-    // Possível abertura sem internet com sessão ativa
-    showToast(mRes.error || 'Sem conexão ao verificar sua família.', 'warning');
+    state.authError = mRes.error || 'Não foi possível verificar sua família no Supabase.';
     state.screen = 'auth';
     renderScreen();
+    showToast(state.authError, 'warning');
     return;
   }
+
+  state.authError = '';
+  state.authInfo = '';
 
   if (!mRes.data) {
     const anyRes = await BackendAPI.hasAnyHousehold();
@@ -410,6 +416,7 @@ function renderLoadingScreen() {
 }
 
 function renderSetupScreen() {
+  const existing = getSupabaseConfig();
   return `
     <div class="min-h-screen flex items-center justify-center p-4 sm:p-6">
       <div class="w-full max-w-md bg-[var(--card)] border border-[var(--border)] rounded-3xl p-6 sm:p-7 space-y-5 shadow-sm">
@@ -426,21 +433,24 @@ function renderSetupScreen() {
         <div class="rounded-2xl bg-[var(--secondary)]/60 border border-[var(--border)] p-4 space-y-2.5 text-xs leading-relaxed">
           <div class="font-semibold text-[var(--foreground)]">Como ligar em 3 passos (1 única vez):</div>
           <ol class="list-decimal list-inside space-y-1.5 text-[var(--muted-foreground)]">
-            <li>Crie uma conta gratuita em <strong>supabase.com</strong> (sem cartão) e abra um novo projeto.</li>
+            <li>Crie uma conta gratuita em <strong>supabase.com</strong> (sem cartão) e abra seu projeto.</li>
             <li>Em <strong>SQL Editor</strong>, cole o arquivo <code class="px-1 py-0.5 rounded bg-[var(--card)]">supabase/schema.sql</code> do repositório e clique em <strong>Run</strong>.</li>
-            <li>Em <strong>Project Settings → API</strong>, copie a <strong>Project URL</strong> e a chave pública <strong>anon / publishable</strong> abaixo (ou salve nas variáveis do GitHub).</li>
+            <li>Clique em <strong>Connect</strong> (ou <strong>Settings → API Keys</strong>) e copie a <strong>Project URL</strong> (<code class="px-1 py-0.5 rounded bg-[var(--card)]">https://….supabase.co</code>) e a chave pública <strong>publishable</strong> (<code class="px-1 py-0.5 rounded bg-[var(--card)]">sb_publishable_…</code> ou <code class="px-1 py-0.5 rounded bg-[var(--card)]">anon</code>).</li>
           </ol>
         </div>
+
+        ${state.setupError ? `
+          <div class="rounded-xl bg-[var(--error)]/10 border border-[var(--error)]/30 p-3 text-xs text-[var(--error)] leading-relaxed">${escapeHtml(state.setupError)}</div>` : ''}
 
         <form data-submit="supabase-setup-form" class="space-y-3">
           <div>
             <label for="setupUrlInput" class="text-xs font-medium text-[var(--muted-foreground)]">Project URL do Supabase</label>
-            <input required id="setupUrlInput" type="url" placeholder="https://xxxxxxxx.supabase.co"
+            <input required id="setupUrlInput" type="url" value="${escapeHtml(existing?.url || '')}" placeholder="https://xxxxxxxx.supabase.co"
               class="mt-1 w-full h-11 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
           </div>
           <div>
-            <label for="setupKeyInput" class="text-xs font-medium text-[var(--muted-foreground)]">Chave pública (anon / publishable)</label>
-            <input required id="setupKeyInput" type="text" placeholder="eyJhbGciOi... ou sb_publishable_..."
+            <label for="setupKeyInput" class="text-xs font-medium text-[var(--muted-foreground)]">Chave pública (publishable / anon)</label>
+            <input required id="setupKeyInput" type="text" value="${escapeHtml(existing?.anonKey || '')}" placeholder="sb_publishable_... ou eyJhbGciOi..."
               class="mt-1 w-full h-11 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
           </div>
           <button type="submit" class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
@@ -457,6 +467,8 @@ function renderSetupScreen() {
 
 function renderAuthScreen() {
   const isSignup = state.authTab === 'signup';
+  const cfg = getSupabaseConfig();
+  const host = cfg ? cfg.url.replace(/^https?:\/\//i, '') : '';
   return `
     <div class="min-h-screen flex items-center justify-center p-4 sm:p-6">
       <div class="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl p-6 sm:p-7 space-y-5 shadow-sm">
@@ -483,6 +495,11 @@ function renderAuthScreen() {
             class="h-9 rounded-lg cursor-pointer transition ${isSignup ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm font-semibold' : 'text-[var(--muted-foreground)]'}">Criar conta</button>
         </div>
 
+        ${state.authError ? `
+          <div id="authErrorBox" class="rounded-xl bg-[var(--error)]/10 border border-[var(--error)]/30 p-3 text-xs text-[var(--error)] leading-relaxed">${escapeHtml(state.authError)}</div>` : ''}
+        ${state.authInfo ? `
+          <div id="authInfoBox" class="rounded-xl bg-[var(--success)]/12 border border-[var(--success)]/30 p-3 text-xs text-[var(--foreground)] leading-relaxed">${escapeHtml(state.authInfo)}</div>` : ''}
+
         <form data-submit="auth-form" class="space-y-3">
           ${isSignup ? `
             <div>
@@ -506,8 +523,9 @@ function renderAuthScreen() {
           </button>
         </form>
 
-        <div class="pt-1 flex items-center justify-center">
-          <button type="button" data-action="open-setup-override" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+        <div class="pt-1 flex flex-col items-center gap-1 text-center">
+          ${host ? `<span class="text-xs text-[var(--muted-foreground)] truncate max-w-full">Banco: <code class="font-mono">${escapeHtml(host)}</code></span>` : ''}
+          <button type="button" data-action="open-setup-override" class="text-xs text-[var(--link)] hover:underline cursor-pointer">
             Configurar conexão do banco
           </button>
         </div>
@@ -2710,10 +2728,13 @@ document.addEventListener('click', async (e) => {
   // --- Setup & Auth ---
   if (action === 'set-auth-tab') {
     state.authTab = el.dataset.value;
+    state.authError = '';
+    state.authInfo = '';
     renderScreen();
     return;
   }
   if (action === 'open-setup-override') {
+    state.setupError = '';
     state.screen = 'setup';
     renderScreen();
     return;
@@ -3167,15 +3188,22 @@ document.addEventListener('submit', async (e) => {
         document.getElementById('setupUrlInput').value,
         document.getElementById('setupKeyInput').value
       );
+      state.setupError = '';
+      state.authError = '';
+      state.authInfo = '';
       resetSupabaseClient();
       state.screen = 'loading';
       renderScreen();
       await resolveSessionAndBoot();
-      showToast('Conectado ao Supabase!', 'success');
+      showToast('Configuração salva! Agora entre ou crie sua conta.', 'success');
     } catch (err) {
+      state.setupError = err.message;
+      renderScreen();
       showToast(err.message, 'warning');
     }
   } else if (sub === 'auth-form') {
+    state.authError = '';
+    state.authInfo = '';
     const btn = document.getElementById('authSubmitBtn');
     if (btn) { btn.disabled = true; btn.textContent = 'Aguarde...'; }
     const email = document.getElementById('authEmailInput').value;
@@ -3183,20 +3211,26 @@ document.addEventListener('submit', async (e) => {
     if (state.authTab === 'signup') {
       const name = document.getElementById('authNameInput').value;
       const res = await BackendAPI.signUp(name, email, password);
-      if (btn) { btn.disabled = false; btn.textContent = 'Criar minha conta'; }
-      if (!res.ok) return showToast(res.error, 'warning');
+      if (!res.ok) {
+        state.authError = res.error;
+        renderScreen();
+        return showToast(res.error, 'warning');
+      }
       if (!res.data.session) {
-        showToast('Conta criada! Verifique seu e-mail para confirmar e depois faça login.', 'success');
+        state.authInfo = 'Conta criada! Confirme o link enviado ao seu e-mail (ou desative "Confirm email" no Supabase em Authentication → Providers → Email) e depois clique em Entrar.';
         state.authTab = 'login';
         renderScreen();
-        return;
+        return showToast('Conta criada! Verifique seu e-mail.', 'success');
       }
       showToast('Conta criada com sucesso!', 'success');
       await resolveSessionAndBoot();
     } else {
       const res = await BackendAPI.signIn(email, password);
-      if (btn) { btn.disabled = false; btn.textContent = 'Entrar'; }
-      if (!res.ok) return showToast(res.error, 'warning');
+      if (!res.ok) {
+        state.authError = res.error;
+        renderScreen();
+        return showToast(res.error, 'warning');
+      }
       await resolveSessionAndBoot();
     }
   } else if (sub === 'create-family-form') {

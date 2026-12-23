@@ -193,10 +193,17 @@ export function translateError(err, fallback = 'Ocorreu um erro inesperado.') {
   if (!msg) return fallback;
   const lower = msg.toLowerCase();
   if (lower.includes('invalid login credentials')) return 'E-mail ou senha incorretos.';
-  if (lower.includes('email not confirmed')) return 'Confirme seu e-mail antes de entrar (ou desative a confirmação no painel do Supabase).';
-  if (lower.includes('user already registered')) return 'Já existe uma conta cadastrada com este e-mail.';
+  if (lower.includes('email not confirmed')) return 'Confirme seu e-mail antes de entrar — ou no Supabase desative "Confirm email" em Authentication → Providers → Email.';
+  if (lower.includes('user already registered')) return 'Já existe uma conta cadastrada com este e-mail. Use a aba "Entrar".';
   if (lower.includes('password should be at least')) return 'A senha precisa ter pelo menos 6 caracteres.';
-  if (lower.includes('failed to fetch') || lower.includes('networkerror')) return 'Sem conexão com a internet no momento.';
+  if (lower.includes('invalid api key') || lower.includes('no api key found')) return 'A chave pública do Supabase está incorreta. Confira em Project Settings → API Keys e copie a chave "publishable" (ou "anon").';
+  if (lower.includes('could not find the table') || lower.includes('schema cache') || (lower.includes('relation') && lower.includes('does not exist'))) {
+    return 'As tabelas do banco ainda não foram criadas. No Supabase, abra SQL Editor → New query, cole o arquivo supabase/schema.sql e clique em Run.';
+  }
+  if (lower.includes('could not find the function')) {
+    return 'Faltam funções do banco de dados. No Supabase, cole e execute novamente o arquivo supabase/schema.sql no SQL Editor.';
+  }
+  if (lower.includes('failed to fetch') || lower.includes('networkerror')) return 'Não foi possível conectar ao Supabase. Confira sua internet e se a Project URL começa com https:// e termina com .supabase.co.';
   if (lower.includes('row-level security')) return 'Sem permissão para acessar este registro.';
   if (lower.includes('foreign key') || lower.includes('violates foreign key')) return 'Este registro está vinculado a outras despesas.';
   if (lower.includes('payload too large') || lower.includes('maximum allowed size')) return 'O arquivo excede o limite máximo de 5 MB.';
