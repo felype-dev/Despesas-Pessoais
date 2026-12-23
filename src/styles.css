@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.anim-fade {
+  animation: fadeIn 160ms ease-out;
+}
+
+.anim-sheet {
+  animation: slideUp 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Modal container robusto para WebView mobile e desktop (sem backdrop-filter conflitante) */
+#modalRoot {
+  display: none;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.72);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 12px 32px;
+}
+
+#modalRoot.is-open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.fluxo-modal-card {
+  position: relative;
+  width: 100%;
+  background-color: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+  margin-top: 8px;
+  margin-bottom: auto;
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  #modalRoot.is-open {
+    justify-content: flex-start;
+    padding: 24px;
+  }
+  .fluxo-modal-card {
+    margin: auto;
+  }
+}
+
+/* PIN Overlay */
+#pinOverlayRoot {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background-color: var(--background);
+  overflow-y: auto;
+}
+
+#pinOverlayRoot.is-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* Tema padrão + explícitos (Claro e Escuro) */
+:root,
+html[data-theme="light"] {
+  --background: #f4f5f8;
+  --content: #f4f5f8;
+  --card: #ffffff;
+  --sidebar: #eef0f5;
+  --border: #dfe3ec;
+  --card-border: #dfe3ec;
+  --foreground: #141824;
+  --muted-foreground: #5f6678;
+  --placeholder: #8a91a3;
+  --secondary: #e8ecf4;
+  --secondary-foreground: #141824;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --link: #2563eb;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+  --chart-1: #2563eb;
+  --chart-2: #0d9488;
+  --chart-3: #d97706;
+  --chart-4: #7c3aed;
+  --chart-5: #dc2626;
+  --chart-6: #db2777;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --background: #0d0e11;
+    --content: #0d0e11;
+    --card: #16181d;
+    --sidebar: #121318;
+    --border: #262932;
+    --card-border: #262932;
+    --foreground: #f2f4f8;
+    --muted-foreground: #8b92a5;
+    --placeholder: #62697c;
+    --secondary: #222631;
+    --secondary-foreground: #f2f4f8;
+    --primary: #3b82f6;
+    --primary-foreground: #ffffff;
+    --link: #60a5fa;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --error: #ef4444;
+    --chart-1: #3b82f6;
+    --chart-2: #10b981;
+    --chart-3: #f59e0b;
+    --chart-4: #8b5cf6;
+    --chart-5: #ef4444;
+    --chart-6: #ec4899;
+  }
+}
+
+html[data-theme="dark"] {
+  --background: #0d0e11;
+  --content: #0d0e11;
+  --card: #16181d;
+  --sidebar: #121318;
+  --border: #262932;
+  --card-border: #262932;
+  --foreground: #f2f4f8;
+  --muted-foreground: #8b92a5;
+  --placeholder: #62697c;
+  --secondary: #222631;
+  --secondary-foreground: #f2f4f8;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --link: #60a5fa;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --chart-1: #3b82f6;
+  --chart-2: #10b981;
+  --chart-3: #f59e0b;
+  --chart-4: #8b5cf6;
+  --chart-5: #ef4444;
+  --chart-6: #ec4899;
+}
+
+input[type="range"] {
+  accent-color: var(--primary);
+}
+
+.safe-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt {
+  padding-top: env(safe-area-inset-top);
+}
