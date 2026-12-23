@@ -203,6 +203,9 @@ export function translateError(err, fallback = 'Ocorreu um erro inesperado.') {
   if (lower.includes('could not find the function')) {
     return 'Faltam funções do banco de dados. No Supabase, cole e execute novamente o arquivo supabase/schema.sql no SQL Editor.';
   }
+  if (lower.includes('permission denied for table')) {
+    return 'Faltam permissões nas tabelas do banco. Abra o SQL Editor do Supabase, cole o supabase/schema.sql atualizado e clique em Run.';
+  }
   if (lower.includes('failed to fetch') || lower.includes('networkerror')) return 'Não foi possível conectar ao Supabase. Confira sua internet e se a Project URL começa com https:// e termina com .supabase.co.';
   if (lower.includes('row-level security')) return 'Sem permissão para acessar este registro.';
   if (lower.includes('foreign key') || lower.includes('violates foreign key')) return 'Este registro está vinculado a outras despesas.';

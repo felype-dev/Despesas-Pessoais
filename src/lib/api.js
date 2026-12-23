@@ -180,6 +180,9 @@ export const BackendAPI = {
         }
       });
       if (error) return fail(error);
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return fail('Este e-mail já está cadastrado. Vá na aba "Entrar" (e se ainda não confirmou, desative "Confirm email" no Supabase).');
+      }
       return ok({ user: data.user, session: data.session });
     } catch (err) {
       return fail(err);

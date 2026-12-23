@@ -154,6 +154,26 @@ alter table public.categories enable row level security;
 alter table public.transactions enable row level security;
 alter table public.installments enable row level security;
 
+-- Permissões explícitas de tabela (obrigatório em projetos Supabase recentes)
+grant usage on schema public to authenticated;
+revoke all on table
+  public.households,
+  public.household_members,
+  public.household_invites,
+  public.cards,
+  public.categories,
+  public.transactions,
+  public.installments
+from anon;
+
+grant select, update on table public.households to authenticated;
+grant select on table public.household_members to authenticated;
+grant select on table public.household_invites to authenticated;
+grant select, insert, update, delete on table public.cards to authenticated;
+grant select, insert, update, delete on table public.categories to authenticated;
+grant select, insert, update, delete on table public.transactions to authenticated;
+grant select, insert, update, delete on table public.installments to authenticated;
+
 -- households
 drop policy if exists "households_select_own" on public.households;
 create policy "households_select_own" on public.households
